@@ -1,3 +1,4 @@
+import argparse
 import asyncio
 import os
 import sys
@@ -6,6 +7,8 @@ from dotenv import load_dotenv
 from langchain_openai import ChatOpenAI
 from langchain.agents import create_agent
 from langchain_mcp_adapters.client import MultiServerMCPClient
+
+from .workshop import WORKSHOP_PROMPT, run_workshop_locally
 
 # Read configuration from the project root.
 load_dotenv(Path(__file__).resolve().parents[2] / ".env")
@@ -42,16 +45,7 @@ async def run_agent() -> None:
     print("Loaded MCP tools:", [tool.name for tool in tools])
     agent = create_agent(llm, tools=tools)
     result = await agent.ainvoke(
-        {
-            "messages": [
-                (
-                    "user",
-                    "Use add for 47832 + 91347 and get_weather for Paris. "
-                    "Also use analyze_text on 'Hello world! Hello MCP.' and "
-                    "analyze_csv on this data:\nname,score\nAli,18\nSara,20\nReza,16",
-                )
-            ]
-        },
+        {"messages": [("user", WORKSHOP_PROMPT)]},
         config={"recursion_limit": 10},
     )
     for msg in result["messages"]:
@@ -60,8 +54,19 @@ async def run_agent() -> None:
             print(f"   -> {tc['name']}({tc['args']})")
 
 
+async def run_offline() -> None:
+    client = create_mcp_client()
+    async with client.session("basic") as session:
+        listing = await session.list_tools()
+        print("Loaded MCP tools:", [tool.name for tool in listing.tools])
+        await run_workshop_locally(session)
+
+
 def main() -> None:
-    asyncio.run(run_agent())
+    parser = argparse.ArgumentParser(description="Report on a workshop using MCP tools.")
+    parser.add_argument("--offline", action="store_true", help="Run the workshop workflow without an LLM.")
+    args = parser.parse_args()
+    asyncio.run(run_offline() if args.offline else run_agent())
 
 
 if __name__ == "__main__":

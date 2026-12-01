@@ -1,118 +1,106 @@
-# تمرین اتصال پایتون به Groq API
+# Python Agent with Groq and MCP
 
-## اجرای نسخهٔ MCP
+This project uses LangChain to connect a Groq model to four tools on a local Model Context Protocol (MCP) server.
 
-مطابق اسلایدهای ۱۵ تا ۱۷، ابزارها به سرور جدا منتقل شده‌اند:
+`Agent -> MultiServerMCPClient -> stdio -> FastMCP -> tools`
 
-`Agent → MultiServerMCPClient → stdio → FastMCP → tools`
+## Set up on Windows
 
-دو ابزار اختصاصی نیز به `add` و `get_weather` اضافه شده‌اند:
-
-- `analyze_text(text, top_k=5)`: تعداد نویسه، واژه، جمله و واژه‌های یکتا و پرتکرار را برمی‌گرداند. حروف فارسی «ی/ک» یکسان‌سازی می‌شوند، نیم‌فاصله حفظ می‌شود و واژه‌های رایج حذف نمی‌شوند. شمارش جمله بر اساس علائم پایان جمله است.
-- `analyze_csv(csv_text)`: متن CSV دارای سرستون را دریافت می‌کند و تعداد ردیف‌ها، خانه‌های خالی و کمینه، بیشینه، میانگین و میانهٔ ستون‌های عددی را برمی‌گرداند. ورودی نامعتبر خطا می‌دهد؛ این ابزار فایل محلی را باز نمی‌کند.
-
-هر دو ابزار حداکثر ۱۰۰٬۰۰۰ نویسه ورودی می‌پذیرند و کتابخانهٔ اضافی لازم ندارند.
-مثال CSV: `name,score` با ردیف‌های `Ali,18`، `Sara,20` و `Reza,16`؛ میانگین ستون `score` برابر ۱۸ است.
-درخواست نمونهٔ `main.py` هر چهار ابزار را فراخوانی می‌کند.
-
-منطق ابزارها در `tools.py`، ثبت ابزارهای MCP در `mcp_server.py` و اتصال عامل در `main.py` قرار دارد.
-برای سازگاری با اسلایدها از `mcp<2` و `langchain-mcp-adapters` استفاده می‌شود.
-منابع: [MCP SDK v1](https://py.sdk.modelcontextprotocol.io/v1/) و [LangChain MCP Adapters](https://github.com/langchain-ai/langchain-mcp-adapters).
-
-نصب وابستگی‌های جدید:
+Install Python 3.12 and run the following commands from the project root in PowerShell:
 
 ```powershell
-uv sync --python 3.12
-# یا
+uv sync --locked --python 3.12
+```
+
+If you use `pip`, create a virtual environment and install the project in editable mode:
+
+```powershell
+py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -e .
 ```
 
-آزمون کشف و اجرای ابزارها از طریق MCP، بدون کلید API:
+`uv sync --locked` uses the versions in `uv.lock`. The `pip` command installs from the dependency ranges in `pyproject.toml`. To configure your IDE, run `Python: Select Interpreter` and select `.venv\Scripts\python.exe`.
+
+## Run the London workshop exercise
+
+The exercise analyzes morning and afternoon registration tables with `analyze_csv`, passes their row counts to `add`, analyzes attendee feedback with `analyze_text`, and uses `get_weather` to recommend a venue.
+
+### Run locally without an API key
 
 ```powershell
-.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+.\.venv\Scripts\python.exe -m basic_agent.main --offline
 ```
 
-اجرای عامل با کلید Groq در `.env`:
+This mode calls all four tools through the MCP server and prints the report in English. The sample data yields five registrations, one missing afternoon score, and an indoor venue recommendation based on the sample weather.
+
+### Run with the Groq-backed agent
+
+Create `.env` from the example if it does not already exist:
 
 ```powershell
-.\.venv\Scripts\python.exe -m basic_agent.main
+Copy-Item .env.example .env
 ```
 
-عامل سرور را خودکار با همان مفسر پایتون اجرا می‌کند و ابتدا نام ابزارهای دریافت‌شده را چاپ می‌کند.
-برای اجرای مستقل سرور مطابق اسلاید ۱۵:
-
-```powershell
-.\.venv\Scripts\python.exe -m basic_agent.mcp_server
-```
-
-سرور منتظر پیام‌های پروتکل روی stdin می‌ماند؛ برای پایان `Ctrl+C` بزنید.
-سرور به کلید Groq نیاز ندارد و `.env` را بارگذاری نمی‌کند. آب‌وهوا همچنان آزمایشی است.
-
-این پروژه با LangChain یک مدل زبانی را به دو ابزار `add` و `get_weather` متصل می‌کند.
-ابزار جمع محاسبه واقعی انجام می‌دهد؛ آب‌وهوا داده آزمایشی است و به سرویس هواشناسی وصل نیست.
-
-## اجرای پروژه آماده‌شده در ویندوز
-
-۱. در فایل `.env` کنار این راهنما، کلید Groq خود را پس از `OPENAI_API_KEY=` وارد کنید.
-کلید را از https://console.groq.com/keys بگیرید. فایل `.env` در Git نادیده گرفته می‌شود.
-
-۲. از ریشه پروژه در PowerShell اجرا کنید:
+Set `OPENAI_API_KEY` in `.env` to your Groq API key. The project uses this variable name because the Groq endpoint is compatible with the OpenAI API. The default model is `openai/gpt-oss-20b`. Check your model access and quota in the Groq console. Git ignores `.env`. [Groq API keys](https://console.groq.com/keys)
 
 ```powershell
 .\.venv\Scripts\python.exe -m basic_agent.main
 ```
 
-یا از دستور نصب‌شده استفاده کنید:
+You can also run the installed entry point:
 
 ```powershell
 .\.venv\Scripts\basic-agent.exe
 ```
 
-خروجی شامل پیام‌ها، نام ابزارهای فراخوانی‌شده، نتیجه جمع `139179` و پاسخ نهایی مدل است.
-متن دقیق پاسخ و ترتیب فراخوانی ابزارها ممکن است متفاوت باشد.
-اگر کلید خالی باشد، برنامه پیش از ارسال درخواست پیام راهنما می‌دهد.
+The agent starts the MCP server using the same Python interpreter, prints the discovered tools, and asks the model to write the report. The output includes tool calls and their results. The model's wording and tool call order may vary. If the API key is missing, the program prints setup instructions before sending a request.
 
-## محیط مجازی و کتابخانه‌ها
+## Available tools
 
-محیط `.venv` کتابخانه‌های پروژه را از بقیه سیستم جدا می‌کند.
-در IDE، دستور `Python: Select Interpreter` را باز کنید و مسیر زیر را انتخاب کنید:
+- `add(a, b)` returns the sum of two integers.
+- `get_weather(city)` returns sample weather for London or Paris.
+- `analyze_text(text, top_k=5)` counts characters, words, unique words, and sentences, and returns the most frequent words. It supports English and Persian, normalizes Persian and Arabic variants of yeh and kaf, preserves Persian half-spaces, and includes common words in the counts. Sentence counts use ending punctuation.
+- `analyze_csv(csv_text)` takes CSV text with a header and returns row and column counts, missing values by column, and the minimum, maximum, mean, and median of numeric columns. It reports invalid input as an error. Pass the CSV contents as text.
 
-```text
-.venv\Scripts\python.exe
-```
+Both analysis tools accept up to 100,000 characters and use Python's standard library. For example, a `name,score` CSV with `Ali,18`, `Sara,20`, and `Reza,16` has a mean score of 18.
 
-وابستگی‌ها در `pyproject.toml` و نسخه‌های دقیق در `uv.lock` ثبت شده‌اند:
+## MCP server and tests
 
-- `langchain`: ساخت Agent
-- `langchain-openai`: اتصال به API سازگار با OpenAI در Groq
-- `langgraph`: اجرای گردش کار Agent
-- `python-dotenv`: خواندن تنظیمات از `.env`
+The tool implementations are in `src/basic_agent/tools.py`. The FastMCP server registers them in `src/basic_agent/mcp_server.py`, and `src/basic_agent/main.py` connects the agent to that server with `langchain-mcp-adapters`. The workshop prompt and sample data are in `src/basic_agent/workshop.py`.
 
-نام متغیر `OPENAI_API_KEY` به دلیل کد پروژه است؛ کلید باید متعلق به Groq باشد.
-مدل انتخابی `openai/gpt-oss-20b` است. دسترسی و سهمیه حساب را در کنسول Groq بررسی کنید.
-
-## راه‌اندازی دوباره روی دستگاه دیگر
-
-با نصب Python 3.12 و از ریشه پروژه:
+The unit and integration tests run without an API key and cover tool discovery and calls through MCP:
 
 ```powershell
-py -3.12 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -e .
-Copy-Item .env.example .env
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
 ```
 
-سپس کلید را در `.env` وارد و برنامه را اجرا کنید.
-اگر `uv` نصب دارید، به‌جای دو دستور اول از `uv sync --locked --python 3.12` استفاده کنید.
-دستور `pip install -e .` وابستگی‌ها را از `pyproject.toml` نصب می‌کند؛ نسخه‌های قفل‌شده با `uv sync --locked` نصب می‌شوند.
+To start the MCP server by itself:
 
-برای تحویل تمرین، کد، فایل وابستگی‌ها، `.env.example` و تصویر اجرای موفق را ارائه کنید.
-فایل `.env` حاوی کلید و پوشه‌های `.venv` و `.tools` را تحویل ندهید.
+```powershell
+.\.venv\Scripts\python.exe -m basic_agent.mcp_server
+```
 
-## منابع
+The server waits for protocol messages on standard input. Press `Ctrl+C` to stop it. The server runs independently of Groq and `.env`.
 
-- https://console.groq.com/docs/quickstart
-- https://console.groq.com/docs/openai
-- https://console.groq.com/docs/rate-limits
+## Dependencies
 
-فایل `basic_tool_call.md` یادداشت تاریخی نسخه اولیه در WSL است؛ برای این نسخه ویندوز از این راهنما استفاده کنید.
+- `langchain` builds the agent.
+- `langchain-openai` connects to Groq's OpenAI-compatible API.
+- `langgraph` runs the agent workflow.
+- `langchain-mcp-adapters` connects LangChain to the MCP tools.
+- `mcp` provides the FastMCP server through the v1 SDK.
+- `python-dotenv` loads configuration from `.env`.
+
+## Submit the exercise
+
+Include the source code, dependency files, `.env.example`, and a screenshot of a successful run. Leave `.env`, `.venv`, and `.tools` out of the submission.
+
+## References
+
+- [Groq quickstart](https://console.groq.com/docs/quickstart)
+- [Groq OpenAI compatibility](https://console.groq.com/docs/openai)
+- [Groq rate limits](https://console.groq.com/docs/rate-limits)
+- [MCP Python SDK v1](https://py.sdk.modelcontextprotocol.io/v1/)
+- [LangChain MCP Adapters](https://github.com/langchain-ai/langchain-mcp-adapters)
+
+[basic_tool_call.md](basic_tool_call.md) describes the original WSL setup. This README covers the current Windows setup.
