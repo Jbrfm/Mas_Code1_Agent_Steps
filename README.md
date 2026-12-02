@@ -55,6 +55,23 @@ You can also run the installed entry point:
 
 The agent starts the MCP server using the same Python interpreter, prints the discovered tools, and asks the model to write the report. The output includes tool calls and their results. The model's wording and tool call order may vary. If the API key is missing, the program prints setup instructions before sending a request.
 
+### Try the agent's memory
+
+Short-term memory keeps the report and its tool results available to follow-up questions. LangGraph's `InMemorySaver` restores the history from the same `thread_id` while the program is running. Each `--follow-up` adds a turn.
+
+```powershell
+.\.venv\Scripts\python.exe -m basic_agent.main --follow-up "From the workshop report, how many registrations were there and which group had a missing score?"
+```
+
+Long-term memory uses a separate MCP server. `remember` saves a fact in `memory.sqlite3` in the current directory and `recall` retrieves saved facts. Run these commands separately from the same directory to see the fact survive a restart.
+
+```powershell
+.\.venv\Scripts\python.exe -m basic_agent.main --prompt "Remember for future conversations that my workshop project is called Cedar."
+.\.venv\Scripts\python.exe -m basic_agent.main --prompt "What is my saved workshop project name?"
+```
+
+The memory examples use the Groq-backed agent. `--offline` runs the four workshop tools directly.
+
 ## Available tools
 
 - `add(a, b)` returns the sum of two integers.
