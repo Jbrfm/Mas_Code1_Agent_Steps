@@ -91,6 +91,10 @@ The unit and integration tests run without an API key and cover tool discovery a
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v
 ```
 
+The tests also check the offline workshop report, conversation history, persistence across MCP
+server restarts, and whether the evaluation rejects wrong arguments, out-of-order calls, and
+incorrect results.
+
 To start the MCP server by itself:
 
 ```powershell
@@ -98,6 +102,24 @@ To start the MCP server by itself:
 ```
 
 The server waits for protocol messages on standard input. Press `Ctrl+C` to stop it. The server runs independently of Groq and `.env`.
+
+## Evaluate the Groq-backed agent
+
+Set the Groq key as described above, then repeat each evaluation case three times:
+
+```powershell
+.\.venv\Scripts\python.exe -m basic_agent.evaluate --runs 3
+```
+
+Use `--case workshop`, `--case weather`, or `--case memory` to run a single case. The workshop case
+checks the four tools, the report, and a follow-up that uses conversation history. The weather
+case checks routing and the Paris argument. The memory case saves a fact and recalls it from
+a fresh agent. Each trial uses a temporary memory database.
+
+The evaluator checks tool precision and recall, arguments, the order of dependent calls, and
+the final answer. It asks for JSON so it can check facts without a second model. It reports the
+tool sequence, tool-call count, model tokens when available, elapsed time, pass rate, and failures
+by cause. Any failed trial makes the command exit with status 1.
 
 ## Dependencies
 
